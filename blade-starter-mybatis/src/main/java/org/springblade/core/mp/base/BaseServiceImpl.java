@@ -28,10 +28,12 @@ import org.springblade.core.mp.support.Condition;
 import org.springblade.core.secure.BladeUser;
 import org.springblade.core.secure.utils.SecureUtil;
 import org.springblade.core.tool.constant.BladeConstant;
+import org.springblade.core.tool.utils.BeanUtil;
 import org.springblade.core.tool.utils.DateUtil;
 import org.springblade.core.tool.utils.Func;
 import org.springframework.validation.annotation.Validated;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
@@ -102,6 +104,23 @@ public class BaseServiceImpl<M extends BaseMapper<T>, T extends BaseEntity> exte
 	@Override
 	public boolean deleteLogic(@NotEmpty List<Long> ids) {
 		return super.removeByIds(ids);
+	}
+
+	@Override
+	public boolean changeStatus(@NotEmpty List<Long> ids, Integer status) {
+		BladeUser user = SecureUtil.getUser();
+		List<T> list = new ArrayList<>();
+		ids.forEach(id -> {
+			T entity = BeanUtil.newInstance(getEntityClass());
+			if (user != null) {
+				entity.setUpdateUser(user.getUserId());
+			}
+			entity.setUpdateTime(DateUtil.now());
+			entity.setId(id);
+			entity.setStatus(status);
+			list.add(entity);
+		});
+		return super.updateBatchById(list);
 	}
 
 	@Override

@@ -65,5 +65,10 @@ public @interface PreAuth {
 	 */
 	String role() default StringPool.EMPTY;
 
+	/**
+	 * 菜单权限：当前用户的角色须持有该编号的菜单（含按钮），多个编号以逗号分隔，命中其一即可；超级管理员直接通过
+	 */
+	String menu() default StringPool.EMPTY;
+
 }
 

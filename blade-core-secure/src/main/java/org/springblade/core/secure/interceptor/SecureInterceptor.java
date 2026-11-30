@@ -15,6 +15,7 @@
  */
 package org.springblade.core.secure.interceptor;
 
+import jakarta.annotation.security.PermitAll;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springblade.core.secure.utils.SecureUtil;
@@ -22,14 +23,19 @@ import org.springblade.core.tool.api.R;
 import org.springblade.core.tool.api.ResultCode;
 import org.springblade.core.tool.constant.BladeConstant;
 import org.springblade.core.tool.jackson.JsonUtil;
+import org.springblade.core.tool.utils.ClassUtil;
 import org.springblade.core.tool.utils.WebUtil;
 import org.springframework.http.MediaType;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.AsyncHandlerInterceptor;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.lang.reflect.Method;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * jwt拦截器校验
@@ -40,8 +46,17 @@ import java.util.Objects;
 @AllArgsConstructor
 public class SecureInterceptor implements AsyncHandlerInterceptor {
 
+	/**
+	 * 免登录判定按处理器方法缓存，注解合并解析只做一次
+	 */
+	private static final Map<Method, Boolean> SKIP_AUTH_CACHE = new ConcurrentHashMap<>();
+
 	@Override
 	public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+		// 方法或类上声明了 @PermitAll 即免登录
+		if (handler instanceof HandlerMethod handlerMethod && shouldSkipAuth(handlerMethod.getMethod())) {
+			return true;
+		}
 		if (null != SecureUtil.getUser()) {
 			return true;
 		} else {
@@ -57,6 +72,11 @@ public class SecureInterceptor implements AsyncHandlerInterceptor {
 			}
 			return false;
 		}
+	}
+
+
+	private boolean shouldSkipAuth(Method method) {
+		return SKIP_AUTH_CACHE.computeIfAbsent(method, m -> ClassUtil.getAnnotation(m, PermitAll.class) != null);
 	}
 
 }

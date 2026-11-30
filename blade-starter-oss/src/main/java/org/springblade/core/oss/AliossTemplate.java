@@ -16,6 +16,7 @@
 package org.springblade.core.oss;
 
 import java.io.InputStream;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -35,6 +36,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.aliyun.oss.OSSClient;
 import com.aliyun.oss.common.utils.BinaryUtil;
 import com.aliyun.oss.model.MatchMode;
+import com.aliyun.oss.model.OSSObject;
 import com.aliyun.oss.model.ObjectMetadata;
 import com.aliyun.oss.model.PolicyConditions;
 import com.aliyun.oss.model.PutObjectResult;
@@ -297,6 +299,29 @@ public class AliossTemplate implements OssTemplate {
 		respMap.put("host", getOssHost(bucketName));
 		respMap.put("expire", String.valueOf(expireEndTime / 1000));
 		return JsonUtil.toJson(respMap);
+	}
+
+	@Override
+	public InputStream statFileStream(String fileName) {
+		return statFileStream(ossProperties.getBucketName(), fileName);
+	}
+
+	@Override
+	public InputStream statFileStream(String bucketName, String fileName) {
+		OSSObject object = ossClient.getObject(getBucketName(bucketName), fileName);
+		return object.getObjectContent();
+	}
+
+	@Override
+	public String presignedUrl(String fileName, int expires) {
+		return presignedUrl(ossProperties.getBucketName(), fileName, expires);
+	}
+
+	@Override
+	public String presignedUrl(String bucketName, String fileName, int expires) {
+		// V1 签名不校验主机，协议与主机按链接主机改写，与 fileLink 前缀保持一致
+		URL url = ossClient.generatePresignedUrl(getBucketName(bucketName), fileName, new Date(System.currentTimeMillis() + expires * 1000L));
+		return getOssHost(bucketName) + url.getFile();
 	}
 
 	/**

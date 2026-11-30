@@ -16,7 +16,6 @@
 package org.springblade.core.cloud.http;
 
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.ConnectionPool;
@@ -39,7 +38,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.StringHttpMessageConverter;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import tools.jackson.databind.json.JsonMapper;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.client.RestTemplate;
 
@@ -184,10 +184,9 @@ public class RestTemplateConfiguration {
 		}
 	}
 
-	@SuppressWarnings("removal")
 	private static void configMessageConverters(ApplicationContext context, List<HttpMessageConverter<?>> converters) {
-		converters.removeIf(x -> x instanceof StringHttpMessageConverter || x instanceof MappingJackson2HttpMessageConverter);
+		converters.removeIf(x -> x instanceof StringHttpMessageConverter || x instanceof JacksonJsonHttpMessageConverter);
 		converters.add(new StringHttpMessageConverter(Charsets.UTF_8));
-		converters.add(new MappingJackson2HttpMessageConverter(context.getBean(ObjectMapper.class)));
+		converters.add(new JacksonJsonHttpMessageConverter(context.getBean(JsonMapper.class)));
 	}
 }

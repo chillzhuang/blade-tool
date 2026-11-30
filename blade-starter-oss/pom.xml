@@ -46,6 +46,19 @@
             <groupId>com.qcloud</groupId>
             <artifactId>cos_api</artifactId>
             <version>5.6.279</version>
+            <exclusions>
+                <!-- 与 bcprov-jdk18on 同 FQCN，两版共存时国密算法实现取决于类路径顺序 -->
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk15on</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- Auto -->
+        <dependency>
+            <groupId>org.springblade</groupId>
+            <artifactId>blade-core-auto</artifactId>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 

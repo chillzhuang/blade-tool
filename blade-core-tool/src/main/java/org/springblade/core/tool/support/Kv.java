@@ -115,6 +115,19 @@ public class Kv extends LinkedCaseInsensitiveMap<Object> {
 	}
 
 	/**
+	 * 批量设置列
+	 *
+	 * @param map 属性
+	 * @return 本身
+	 */
+	public Kv setAll(Map<? extends String, ?> map) {
+		if (map != null) {
+			this.putAll(map);
+		}
+		return this;
+	}
+
+	/**
 	 * 设置列，当键或值为null时忽略
 	 *
 	 * @param attr  属性

@@ -45,6 +45,25 @@ public interface PermissionConstant {
 	}
 
 	/**
+	 * 角色菜单语句
+	 *
+	 * @param size 角色数量
+	 * @return sql
+	 */
+	static String permissionMenuStatement(int size) {
+		return StringUtil.format("select * from blade_menu where is_deleted = 0 and id in (select menu_id from blade_role_menu where role_id in ({}))", buildHolder(size));
+	}
+
+	/**
+	 * 全部菜单语句
+	 *
+	 * @return sql
+	 */
+	static String permissionAllMenuStatement() {
+		return "select * from blade_menu where is_deleted = 0";
+	}
+
+	/**
 	 * 获取Sql占位符
 	 *
 	 * @param size 数量

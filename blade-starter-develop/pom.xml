@@ -38,6 +38,12 @@
             <artifactId>velocity-engine-core</artifactId>
             <version>2.4.1</version>
         </dependency>
+        <!-- Auto -->
+        <dependency>
+            <groupId>org.springblade</groupId>
+            <artifactId>blade-core-auto</artifactId>
+            <scope>provided</scope>
+        </dependency>
     </dependencies>
 
 </project>

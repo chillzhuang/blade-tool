@@ -20,7 +20,6 @@ import io.minio.http.Method;
 import io.minio.messages.Bucket;
 import io.minio.messages.DeleteError;
 import io.minio.messages.DeleteObject;
-import lombok.AllArgsConstructor;
 import lombok.SneakyThrows;
 import org.springblade.core.oss.enums.PolicyType;
 import org.springblade.core.oss.model.BladeFile;
@@ -44,7 +43,6 @@ import java.util.stream.Stream;
  *
  * @author Chill
  */
-@AllArgsConstructor
 public class MinioTemplate implements OssTemplate {
 
 	/**
@@ -61,6 +59,27 @@ public class MinioTemplate implements OssTemplate {
 	 * 配置类
 	 */
 	private final OssProperties ossProperties;
+
+	/**
+	 * 签名专用客户端：签名绑定主机，配置外网地址时以外网地址构建并显式指定区域，避免经外网地址查询桶区域
+	 */
+	private final MinioClient presignClient;
+
+	/**
+	 * 未配置区域时的签名区域，MinIO 服务端未设置区域时接受任意区域
+	 */
+	private static final String DEFAULT_REGION = "us-east-1";
+
+	public MinioTemplate(MinioClient client, OssRule ossRule, OssProperties ossProperties) {
+		this.client = client;
+		this.ossRule = ossRule;
+		this.ossProperties = ossProperties;
+		this.presignClient = StringUtil.isBlank(ossProperties.getTransformEndpoint()) ? client : MinioClient.builder()
+			.endpoint(ossProperties.getTransformEndpoint())
+			.region(StringUtil.isBlank(ossProperties.getRegion()) ? DEFAULT_REGION : ossProperties.getRegion())
+			.credentials(ossProperties.getAccessKey(), ossProperties.getSecretKey())
+			.build();
+	}
 
 	/**
 	 * 流长度未知时的分片大小：10MB
@@ -451,6 +470,37 @@ public class MinioTemplate implements OssTemplate {
 		builder.append("    \"Version\": \"2012-10-17\"\n");
 		builder.append("}\n");
 		return builder.toString();
+	}
+
+	@Override
+	public InputStream statFileStream(String fileName) {
+		return statFileStream(ossProperties.getBucketName(), fileName);
+	}
+
+	@Override
+	@SneakyThrows
+	public InputStream statFileStream(String bucketName, String fileName) {
+		return client.getObject(
+			GetObjectArgs.builder().bucket(getBucketName(bucketName)).object(fileName).build()
+		);
+	}
+
+	@Override
+	public String presignedUrl(String fileName, int expires) {
+		return presignedUrl(ossProperties.getBucketName(), fileName, expires);
+	}
+
+	@Override
+	@SneakyThrows
+	public String presignedUrl(String bucketName, String fileName, int expires) {
+		return presignClient.getPresignedObjectUrl(
+			GetPresignedObjectUrlArgs.builder()
+				.method(Method.GET)
+				.bucket(getBucketName(bucketName))
+				.object(fileName)
+				.expiry(expires)
+				.build()
+		);
 	}
 
 	/**

@@ -21,6 +21,11 @@ import com.qiniu.storage.model.FileInfo;
 import com.qiniu.util.Auth;
 import lombok.AllArgsConstructor;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 import org.springblade.core.oss.model.BladeFile;
 import org.springblade.core.oss.model.OssFile;
 import org.springblade.core.oss.props.OssProperties;
@@ -40,6 +45,7 @@ import java.util.List;
  *
  * @author Chill
  */
+@Slf4j
 @AllArgsConstructor
 public class QiniuTemplate implements OssTemplate {
 	/**
@@ -47,6 +53,11 @@ public class QiniuTemplate implements OssTemplate {
 	 * 建桶时空间尚不存在，无从自动探测机房，区域须显式指定
 	 */
 	private static final String DEFAULT_REGION_ID = "z0";
+
+	/**
+	 * 私有空间按签名地址下载文件所用的客户端
+	 */
+	private static final OkHttpClient HTTP_CLIENT = new OkHttpClient();
 
 	/**
 	 * 七牛云认证对象
@@ -276,6 +287,37 @@ public class QiniuTemplate implements OssTemplate {
 	 */
 	private String getUploadToken(String bucketName, String key) {
 		return auth.uploadToken(getBucketName(bucketName), key);
+	}
+
+	@Override
+	public InputStream statFileStream(String fileName) {
+		return statFileStream(ossProperties.getBucketName(), fileName);
+	}
+
+	@Override
+	@SneakyThrows
+	public InputStream statFileStream(String bucketName, String fileName) {
+		String downloadUrl = auth.privateDownloadUrl(fileLink(bucketName, fileName));
+		Request request = new Request.Builder().url(downloadUrl).build();
+		Response response = HTTP_CLIENT.newCall(request).execute();
+		ResponseBody responseBody = response.body();
+		// 成功分支不关闭响应，其生命周期交由返回的流承接，关闭该流即释放连接
+		if (response.isSuccessful() && responseBody != null) {
+			return responseBody.byteStream();
+		}
+		log.warn("七牛文件下载失败: fileName={}, code={}", fileName, response.code());
+		response.close();
+		return null;
+	}
+
+	@Override
+	public String presignedUrl(String fileName, int expires) {
+		return presignedUrl(ossProperties.getBucketName(), fileName, expires);
+	}
+
+	@Override
+	public String presignedUrl(String bucketName, String fileName, int expires) {
+		return auth.privateDownloadUrl(fileLink(bucketName, fileName), expires);
 	}
 
 	/**

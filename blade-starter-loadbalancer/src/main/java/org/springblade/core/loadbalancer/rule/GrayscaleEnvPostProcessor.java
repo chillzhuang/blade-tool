@@ -15,7 +15,7 @@
  */
 package org.springblade.core.loadbalancer.rule;
 
-import net.dreamlu.mica.auto.annotation.AutoEnvPostProcessor;
+import org.springblade.core.auto.annotation.AutoEnvPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.core.Ordered;

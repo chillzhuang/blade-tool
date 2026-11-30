@@ -70,6 +70,31 @@ public class DigestUtil extends org.springframework.util.DigestUtils {
 		return hash("SHA-512", srcStr);
 	}
 
+	/**
+	 * sha256 摘要的十六进制表示
+	 *
+	 * @param data 待摘要文本
+	 * @return 十六进制摘要
+	 */
+	public static String sha256Hex(String data) {
+		return sha256Hex(data.getBytes(Charsets.UTF_8));
+	}
+
+	/**
+	 * sha256 摘要的十六进制表示
+	 *
+	 * @param bytes 待摘要字节
+	 * @return 十六进制摘要
+	 */
+	public static String sha256Hex(final byte[] bytes) {
+		try {
+			MessageDigest digest = MessageDigest.getInstance("SHA-256");
+			return toHex(digest.digest(bytes));
+		} catch (NoSuchAlgorithmException e) {
+			throw Exceptions.unchecked(e);
+		}
+	}
+
 
 	/**
 	 * hmacMd5

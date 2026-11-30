@@ -15,16 +15,14 @@
  */
 package org.springblade.core.tool.jackson;
 
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.fasterxml.jackson.datatype.jsr310.PackageVersion;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalTimeDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalTimeSerializer;
 import org.springblade.core.tool.utils.DateTimeUtil;
+import tools.jackson.databind.ext.javatime.deser.LocalDateDeserializer;
+import tools.jackson.databind.ext.javatime.deser.LocalDateTimeDeserializer;
+import tools.jackson.databind.ext.javatime.deser.LocalTimeDeserializer;
+import tools.jackson.databind.ext.javatime.ser.LocalDateSerializer;
+import tools.jackson.databind.ext.javatime.ser.LocalDateTimeSerializer;
+import tools.jackson.databind.ext.javatime.ser.LocalTimeSerializer;
+import tools.jackson.databind.module.SimpleModule;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -34,17 +32,17 @@ import java.time.LocalTime;
  * java 8 时间默认序列化
  *
  * <p>
- * 仅覆盖 LocalDateTime、LocalDate、LocalTime 的格式，其余类型由官方 {@link JavaTimeModule} 处理。
- * 模块名须显式声明：SimpleModule 以 Version 的 artifactId 为模块标识，沿用 jsr310 的 PackageVersion
- * 会与官方模块同名，被去重逻辑判为重复注册而互相顶替。
+ * 仅覆盖 LocalDateTime、LocalDate、LocalTime 的格式，其余类型由 Jackson 内置的 java.time
+ * 处理逻辑承担。模块名须显式声明且不得与内置模块同名，避免被去重逻辑判为重复注册而互相顶替。
  * </p>
  *
  * @author L.cm
  */
 public class BladeJavaTimeModule extends SimpleModule {
+	public static final BladeJavaTimeModule INSTANCE = new BladeJavaTimeModule();
 
 	public BladeJavaTimeModule() {
-		super("BladeJavaTimeModule", PackageVersion.VERSION);
+		super("BladeJavaTimeModule");
 		this.addDeserializer(LocalDateTime.class, new LocalDateTimeDeserializer(DateTimeUtil.DATETIME_FORMAT));
 		this.addDeserializer(LocalDate.class, new LocalDateDeserializer(DateTimeUtil.DATE_FORMAT));
 		this.addDeserializer(LocalTime.class, new LocalTimeDeserializer(DateTimeUtil.TIME_FORMAT));

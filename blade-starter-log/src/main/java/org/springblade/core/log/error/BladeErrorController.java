@@ -23,7 +23,7 @@ import org.springframework.boot.webmvc.error.ErrorAttributes;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.view.json.MappingJackson2JsonView;
+import org.springframework.web.servlet.view.json.JacksonJsonView;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -41,14 +41,12 @@ public class BladeErrorController extends BasicErrorController {
 	}
 
 	@Override
-	@SuppressWarnings("removal")
 	public ModelAndView errorHtml(HttpServletRequest request, HttpServletResponse response) {
 		boolean includeStackTrace = isIncludeStackTrace(request, MediaType.ALL);
 		Map<String, Object> body = getErrorAttributes(request, (includeStackTrace) ? ErrorAttributeOptions.of(ErrorAttributeOptions.Include.STACK_TRACE) : ErrorAttributeOptions.defaults());
 		HttpStatus status = getStatus(request);
 		response.setStatus(status.value());
-		MappingJackson2JsonView view = new MappingJackson2JsonView();
-		view.setObjectMapper(JsonUtil.getInstance());
+		JacksonJsonView view = new JacksonJsonView(JsonUtil.getInstance());
 		view.setContentType(MediaType.APPLICATION_JSON_VALUE);
 		return new ModelAndView(view, body);
 	}

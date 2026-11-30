@@ -36,7 +36,7 @@
 
     <properties>
         <!-- Blade-Tool Version -->
-        <revision>5.0.2</revision>
+        <revision>5.1.0</revision>
         <module.name>org.springblade.blade.tool</module.name>
         <!-- jdk Version -->
         <java.version>21</java.version>
@@ -54,17 +54,22 @@
         <mybatis.plus.version>3.5.17</mybatis.plus.version>
 
         <okhttp.version>4.12.0</okhttp.version>
+        <jjwt.version>0.13.0</jjwt.version>
+        <springdoc.version>3.1.1</springdoc.version>
         <protostuff.version>1.8.0</protostuff.version>
         <guava.version>33.6.0-jre</guava.version>
-        <mica.auto.version>4.0.1</mica.auto.version>
         <druid.version>1.2.28</druid.version>
         <spring.retry.version>2.0.13</spring.retry.version>
         <httpclient.version>4.5.14</httpclient.version>
         <maven.enforcer.version>3.6.3</maven.enforcer.version>
 
-        <spring.boot.version>4.1.1</spring.boot.version>
-        <spring.boot.admin.version>4.1.2</spring.boot.admin.version>
-        <spring.cloud.version>2025.1.3</spring.cloud.version>
+        <!-- 两代 Jackson 取 Spring Boot BOM 同线的最新发布版，用途见 dependencyManagement 中的说明 -->
+        <jackson2.version>2.21.7</jackson2.version>
+        <jackson3.version>3.1.7</jackson3.version>
+
+        <spring.boot.version>4.1.3</spring.boot.version>
+        <spring.boot.admin.version>4.1.5</spring.boot.admin.version>
+        <spring.cloud.version>2025.1.5</spring.cloud.version>
 
         <alibaba.cloud.version>2025.1.0.0</alibaba.cloud.version>
         <alibaba.nacos.version>3.2.4</alibaba.nacos.version>
@@ -74,6 +79,7 @@
     </properties>
 
     <modules>
+        <module>blade-core-auto</module>
         <module>blade-core-bom</module>
         <module>blade-core-boot</module>
         <module>blade-core-cloud</module>
@@ -101,6 +107,25 @@
 
     <dependencyManagement>
         <dependencies>
+            <!--
+                两代 Jackson 的版本收敛，须声明在 spring-boot-dependencies 之前：
+                导入型托管先声明者优先，置于其后不生效。
+                导入 BOM 而非单独指定 databind，避免 core / annotations / databind 之间版本错配。
+            -->
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson2.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>tools.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson3.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
@@ -122,30 +147,13 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <!-- blade tool -->
             <dependency>
-                <groupId>net.dreamlu</groupId>
-                <artifactId>mica-auto</artifactId>
-                <version>${mica.auto.version}</version>
+                <groupId>org.springblade</groupId>
+                <artifactId>blade-core-auto</artifactId>
+                <version>${revision}</version>
                 <scope>provided</scope>
             </dependency>
-            <!--
-                业务序列化由 Jackson 2 承载，中间件按各自条件使用 Jackson 3。
-                消息转换器改用哪一代，取决于容器中是否存在 JsonMapper Bean，该 Bean 只由
-                spring-boot-jackson 产出，故此处只剥离该模块，Jackson 3 的库照常引入。
-                webmvc、restclient 等多个 starter 均经 spring-boot-starter-jackson 传递，在此一并收口。
-            -->
-            <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-starter-jackson</artifactId>
-                <version>${spring.boot.version}</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.springframework.boot</groupId>
-                        <artifactId>spring-boot-jackson</artifactId>
-                    </exclusion>
-                </exclusions>
-            </dependency>
-            <!-- blade tool -->
             <dependency>
                 <groupId>org.springblade</groupId>
                 <artifactId>blade-core-launch</artifactId>
@@ -344,12 +352,12 @@
             <dependency>
                 <groupId>io.jsonwebtoken</groupId>
                 <artifactId>jjwt-impl</artifactId>
-                <version>0.13.0</version>
+                <version>${jjwt.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.jsonwebtoken</groupId>
                 <artifactId>jjwt-jackson</artifactId>
-                <version>0.13.0</version>
+                <version>${jjwt.version}</version>
             </dependency>
             <!-- 第三方登陆 -->
             <dependency>
@@ -398,28 +406,15 @@
                 <artifactId>swagger-annotations-jakarta</artifactId>
                 <version>2.2.52</version>
             </dependency>
-            <!-- springdoc 直连 spring-boot-jackson，不受上方 starter 条目的排除约束，须单独剥离 -->
             <dependency>
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
-                <version>3.0.3</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.springframework.boot</groupId>
-                        <artifactId>spring-boot-jackson</artifactId>
-                    </exclusion>
-                </exclusions>
+                <version>${springdoc.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-                <version>3.0.3</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.springframework.boot</groupId>
-                        <artifactId>spring-boot-jackson</artifactId>
-                    </exclusion>
-                </exclusions>
+                <version>${springdoc.version}</version>
             </dependency>
             <!-- protostuff -->
             <dependency>
@@ -539,11 +534,6 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>net.dreamlu</groupId>
-            <artifactId>mica-auto</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
@@ -570,9 +560,12 @@
         </resources>
         <plugins>
             <!--
-                序列化管线门禁：把托管层排除的漏排转为构建期失败。
-                封禁对象仅为 Jackson 3 的自动配置模块，其库不在范围内；
-                spring-boot-jackson2 为精确坐标匹配，同样不受影响。
+                序列化管线门禁：封禁的对象是 Jackson 2 的自动配置模块，而不是 Jackson 2 库本身。
+                Boot 4 用哪一代做消息转换，取决于容器里的映射器 Bean 是 JsonMapper 还是 ObjectMapper；
+                前者由 spring-boot-jackson 产出，后者由 spring-boot-jackson2 产出。业务序列化统一为
+                Jackson 3，故封禁后者，避免两个映射器 Bean 同时在场导致注入歧义与配置静默失效。
+                Jackson 2 的库（com.fasterxml.jackson 系）不在封禁范围：springdoc、minio、nacos、jjwt、
+                ureport 等中间件自建 Jackson 2 映射器运行，封库会直接打死这些链路。
             -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -580,7 +573,7 @@
                 <version>${maven.enforcer.version}</version>
                 <executions>
                     <execution>
-                        <id>ban-jackson3-autoconfigure</id>
+                        <id>ban-jackson2-autoconfigure</id>
                         <goals>
                             <goal>enforce</goal>
                         </goals>
@@ -588,16 +581,36 @@
                             <rules>
                                 <bannedDependencies>
                                     <excludes>
-                                        <exclude>org.springframework.boot:spring-boot-jackson</exclude>
-                                        <exclude>org.springframework.boot:spring-boot-jackson-test</exclude>
+                                        <exclude>org.springframework.boot:spring-boot-jackson2</exclude>
+                                        <exclude>org.springframework.boot:spring-boot-jackson2-test</exclude>
                                     </excludes>
                                     <message>
-                                        检测到 spring-boot-jackson 进入依赖树。该模块会注册 JsonMapper Bean，
-                                        使 Boot 4 改用 Jackson 3 的消息转换器，
-                                        @BladeView 视图过滤、大数转字符串、日期格式等序列化约定将静默失效。
-                                        请执行 mvn dependency:tree -Dincludes='org.springframework.boot:spring-boot-jackson'
-                                        定位引入路径，并在父 POM dependencyManagement 对应条目补充排除。
-                                        注意：tools.jackson 系构件本身不在封禁范围，可以正常引入。
+                                        检测到 spring-boot-jackson2 进入依赖树。该模块会注册 Jackson 2 的 ObjectMapper Bean，
+                                        与主管线的 JsonMapper 形成两个映射器 Bean，业务代码按类型注入时将取到未经框架定制的实例，
+                                        日期格式、大数转字符串、@BladeView 视图过滤等序列化约定会静默失效。
+                                        请执行 mvn dependency:tree -Dincludes='org.springframework.boot:spring-boot-jackson2'
+                                        定位引入路径并补充排除。注意：com.fasterxml.jackson 系的库本身不在封禁范围，
+                                        中间件仍依赖它运行，不可一并封禁。
+                                    </message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>ban-bcprov-jdk15on</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>org.bouncycastle:bcprov-jdk15on</exclude>
+                                    </excludes>
+                                    <message>
+                                        检测到 bcprov-jdk15on 进入依赖树。它与 bcprov-jdk18on 是同一库的不同 JDK 基线构建，FQCN 完全相同，
+                                        Maven 不对不同坐标做版本仲裁，两个 JAR 同时进入类路径后 SM2 / SM3 / SM4 与报文加密取到哪个实现取决于类路径顺序。
+                                        请执行 mvn dependency:tree -Dincludes=org.bouncycastle:bcprov-jdk15on 定位引入路径并补充排除。
                                     </message>
                                 </bannedDependencies>
                             </rules>

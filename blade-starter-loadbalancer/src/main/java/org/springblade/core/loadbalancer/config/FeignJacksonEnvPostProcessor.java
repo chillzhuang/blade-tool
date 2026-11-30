@@ -15,7 +15,7 @@
  */
 package org.springblade.core.loadbalancer.config;
 
-import net.dreamlu.mica.auto.annotation.AutoEnvPostProcessor;
+import org.springblade.core.auto.annotation.AutoEnvPostProcessor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;

@@ -64,6 +64,15 @@ public interface BaseService<T> extends IService<T> {
 	boolean deleteLogic(@NotEmpty List<Long> ids);
 
 	/**
+	 * 批量变更状态
+	 *
+	 * @param ids    主键集合
+	 * @param status 状态值
+	 * @return boolean
+	 */
+	boolean changeStatus(@NotEmpty List<Long> ids, Integer status);
+
+	/**
 	 * 判断字段是否重复
 	 *
 	 * @param field      字段

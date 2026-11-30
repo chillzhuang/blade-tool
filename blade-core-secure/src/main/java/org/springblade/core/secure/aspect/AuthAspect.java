@@ -97,6 +97,10 @@ public class AuthAspect implements ApplicationContextAware {
 		if (StringUtil.isNotBlank(preAuth.role()) && !authFun.hasRole(preAuth.role())) {
 			return false;
 		}
+		// 处理菜单权限属性验证
+		if (StringUtil.isNotBlank(preAuth.menu()) && !authFun.hasMenu(preAuth.menu())) {
+			return false;
+		}
 		// 判断表达式
 		String condition = preAuth.value();
 		if (StringUtil.isNotBlank(condition)) {

@@ -15,10 +15,9 @@
  */
 package org.springblade.core.tool.jackson;
 
-import com.fasterxml.jackson.databind.introspect.Annotated;
-import com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector;
-
-import java.io.Serial;
+import tools.jackson.databind.cfg.MapperConfig;
+import tools.jackson.databind.introspect.Annotated;
+import tools.jackson.databind.introspect.JacksonAnnotationIntrospector;
 
 /**
  * 自定义 Jackson 注解内省器
@@ -36,18 +35,15 @@ import java.io.Serial;
  */
 public class BladeViewAnnotationIntrospector extends JacksonAnnotationIntrospector {
 
-	@Serial
-	private static final long serialVersionUID = 1L;
-
 	@Override
-	public Class<?>[] findViews(Annotated a) {
+	public Class<?>[] findViews(MapperConfig<?> config, Annotated a) {
 		// 优先识别 @BladeView（仅处理非 Auto 的静态视图标注）
 		BladeView bladeView = _findAnnotation(a, BladeView.class);
 		if (bladeView != null && bladeView.value() != BladeView.Auto.class) {
 			return new Class<?>[]{bladeView.value()};
 		}
 		// 兼容：仍然识别标准 @JsonView
-		return super.findViews(a);
+		return super.findViews(config, a);
 	}
 
 }

@@ -15,11 +15,45 @@
  */
 package org.springblade.core.secure.utils;
 
+import org.springblade.core.tool.constant.RoleConstant;
+import org.springblade.core.tool.utils.CollectionUtil;
+import org.springblade.core.tool.utils.Func;
+
 /**
- * Secure工具类
+ * 认证工具类
+ * <p>
+ * 管理员判定以本类为准：isAdmin 同时覆盖超级管理员与租户管理员
  *
  * @author Chill
  */
-public class AuthUtil extends SecureUtil{
+public class AuthUtil extends SecureUtil {
+
+	/**
+	 * 是否为超级管理员
+	 *
+	 * @return boolean
+	 */
+	public static boolean isAdministrator() {
+		return hasRole(RoleConstant.ADMINISTRATOR);
+	}
+
+	/**
+	 * 是否为管理员，包含超级管理员与租户管理员
+	 *
+	 * @return boolean
+	 */
+	public static boolean isAdmin() {
+		return hasRole(RoleConstant.ADMIN) || isAdministrator();
+	}
+
+	/**
+	 * 当前用户是否持有指定角色
+	 *
+	 * @param role 角色别名
+	 * @return boolean
+	 */
+	private static boolean hasRole(String role) {
+		return CollectionUtil.contains(Func.toStrArray(getUserRole()), role);
+	}
 
 }

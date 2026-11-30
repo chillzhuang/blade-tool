@@ -16,6 +16,7 @@
 package org.springblade.core.oss;
 
 import com.qcloud.cos.COSClient;
+import com.qcloud.cos.model.COSObject;
 import com.qcloud.cos.model.CannedAccessControlList;
 import com.qcloud.cos.model.ObjectMetadata;
 import com.qcloud.cos.model.PutObjectResult;
@@ -31,6 +32,8 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.net.URL;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -262,6 +265,29 @@ public class TencentCosTemplate implements OssTemplate {
 	 */
 	private String getFileName(String originalFilename) {
 		return ossRule.fileName(originalFilename);
+	}
+
+	@Override
+	public InputStream statFileStream(String fileName) {
+		return statFileStream(ossProperties.getBucketName(), fileName);
+	}
+
+	@Override
+	public InputStream statFileStream(String bucketName, String fileName) {
+		COSObject object = cosClient.getObject(getBucketName(bucketName), fileName);
+		return object.getObjectContent();
+	}
+
+	@Override
+	public String presignedUrl(String fileName, int expires) {
+		return presignedUrl(ossProperties.getBucketName(), fileName, expires);
+	}
+
+	@Override
+	public String presignedUrl(String bucketName, String fileName, int expires) {
+		// 签名不含协议，按链接主机的协议改写，与 fileLink 前缀保持一致
+		URL url = cosClient.generatePresignedUrl(getBucketName(bucketName), fileName, new Date(System.currentTimeMillis() + expires * 1000L));
+		return getOssHost(bucketName) + url.getFile();
 	}
 
 	/**

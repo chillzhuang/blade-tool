@@ -198,5 +198,45 @@ public interface OssTemplate {
 	 */
 	void removeFiles(String bucketName, List<String> fileNames);
 
+	/**
+	 * 获取私有存储文件输入流，调用方负责关闭
+	 *
+	 * @param fileName 存储桶文件名称
+	 * @return InputStream
+	 */
+	InputStream statFileStream(String fileName);
+
+	/**
+	 * 获取私有存储文件输入流，调用方负责关闭
+	 *
+	 * @param bucketName 存储桶名称
+	 * @param fileName   存储桶文件名称
+	 * @return InputStream
+	 */
+	InputStream statFileStream(String bucketName, String fileName);
+
+	/**
+	 * 生成限时访问的预签名地址
+	 *
+	 * @param fileName 存储桶文件名称
+	 * @param expires  有效期，单位秒
+	 * @return String
+	 */
+	default String presignedUrl(String fileName, int expires) {
+		throw new UnsupportedOperationException(getClass().getSimpleName() + " 不支持生成预签名地址");
+	}
+
+	/**
+	 * 生成限时访问的预签名地址
+	 *
+	 * @param bucketName 存储桶名称
+	 * @param fileName   存储桶文件名称
+	 * @param expires    有效期，单位秒
+	 * @return String
+	 */
+	default String presignedUrl(String bucketName, String fileName, int expires) {
+		throw new UnsupportedOperationException(getClass().getSimpleName() + " 不支持生成预签名地址");
+	}
+
 
 }

@@ -15,108 +15,125 @@
  */
 package org.springblade.core.tool.jackson;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.*;
-import com.fasterxml.jackson.databind.ser.BeanPropertyWriter;
-import com.fasterxml.jackson.databind.ser.BeanSerializerModifier;
-import org.springblade.core.tool.utils.StringUtil;
 import org.springblade.core.tool.utils.StringPool;
+import org.springblade.core.tool.utils.StringUtil;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.BeanDescription;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.SerializationConfig;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.ser.BeanPropertyWriter;
+import tools.jackson.databind.ser.ValueSerializerModifier;
+import tools.jackson.databind.ser.std.NullSerializer;
 
-import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.time.temporal.TemporalAccessor;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 
+import static org.springblade.core.tool.constant.BladeConstant.DB_PRIMARY_KEY;
+
 /**
  * jackson 默认值为 null 时的处理
- *
+ * <p>
  * 主要是为了避免 app 端出现null导致闪退
- *
+ * <p>
  * 规则：
  * number -1
  * string ""
  * date ""
  * boolean false
  * array []
- * Object {}
+ * bean {}
+ * 类型不可知 null
  *
  * @author L.cm
  */
-public class BladeBeanSerializerModifier extends BeanSerializerModifier {
-    @Override
-    public List<BeanPropertyWriter> changeProperties(
-            SerializationConfig config, BeanDescription beanDesc,
-            List<BeanPropertyWriter> beanProperties) {
-        // 循环所有的beanPropertyWriter
-        beanProperties.forEach(writer -> {
+public class BladeBeanSerializerModifier extends ValueSerializerModifier {
+	@Override
+	public List<BeanPropertyWriter> changeProperties(
+		SerializationConfig config, BeanDescription.Supplier beanDesc,
+		List<BeanPropertyWriter> beanProperties) {
+		// 循环所有的beanPropertyWriter
+		beanProperties.forEach(writer -> {
 			// 如果已经有 null 序列化处理如注解：@JsonSerialize(nullsUsing = xxx) 跳过
 			if (writer.hasNullSerializer()) {
 				return;
 			}
-            JavaType type = writer.getType();
-            Class<?> clazz = type.getRawClass();
-            if (type.isTypeOrSubTypeOf(Number.class)) {
-                writer.assignNullSerializer(NullJsonSerializers.NUMBER_JSON_SERIALIZER);
-            }else if (type.isTypeOrSubTypeOf(Boolean.class)) {
-                writer.assignNullSerializer(NullJsonSerializers.BOOLEAN_JSON_SERIALIZER);
-            } else if (type.isTypeOrSubTypeOf(Character.class)) {
-				writer.assignNullSerializer(NullJsonSerializers.STRING_JSON_SERIALIZER);
-			}  else if (type.isTypeOrSubTypeOf(String.class)) {
-                writer.assignNullSerializer(NullJsonSerializers.STRING_JSON_SERIALIZER);
-            } else if (type.isArrayType() || clazz.isArray() || type.isTypeOrSubTypeOf(Collection.class)) {
-                writer.assignNullSerializer(NullJsonSerializers.ARRAY_JSON_SERIALIZER);
-            } else if (type.isTypeOrSubTypeOf(OffsetDateTime.class)) {
-                writer.assignNullSerializer(NullJsonSerializers.STRING_JSON_SERIALIZER);
-            } else if (type.isTypeOrSubTypeOf(Date.class) || type.isTypeOrSubTypeOf(TemporalAccessor.class)) {
-                writer.assignNullSerializer(NullJsonSerializers.STRING_JSON_SERIALIZER);
-            } else {
-                writer.assignNullSerializer(NullJsonSerializers.OBJECT_JSON_SERIALIZER);
-            }
-        });
-        return super.changeProperties(config, beanDesc, beanProperties);
-    }
+			JavaType type = writer.getType();
+			// 泛型擦除为 Object 或显式声明为 Object，实际类型不可知，写出零值会与调用方按具体泛型反序列化的目标类型冲突
+			// 此处须显式分配序列化器，跳过的字段会落到全局默认空值序列化器上被写成空字符串
+			if (type.isJavaLangObject()) {
+				writer.assignNullSerializer(NullSerializer.instance);
+				return;
+			}
+			Class<?> clazz = type.getRawClass();
+			if (type.isTypeOrSubTypeOf(Number.class)) {
+				// 如果字段名为 id，则跳过 null 序列化处理
+				if (StringUtil.equalsIgnoreCase(DB_PRIMARY_KEY, writer.getName())) {
+					return;
+				}
+				writer.assignNullSerializer(NullValueSerializers.NUMBER_SERIALIZER);
+			} else if (type.isTypeOrSubTypeOf(Boolean.class)) {
+				writer.assignNullSerializer(NullValueSerializers.BOOLEAN_SERIALIZER);
+			} else if (type.isTypeOrSubTypeOf(Character.class)) {
+				writer.assignNullSerializer(NullValueSerializers.STRING_SERIALIZER);
+			} else if (type.isTypeOrSubTypeOf(String.class)) {
+				writer.assignNullSerializer(NullValueSerializers.STRING_SERIALIZER);
+			} else if (type.isArrayType() || clazz.isArray() || type.isTypeOrSubTypeOf(Collection.class)) {
+				writer.assignNullSerializer(NullValueSerializers.ARRAY_SERIALIZER);
+			} else if (type.isTypeOrSubTypeOf(OffsetDateTime.class)) {
+				writer.assignNullSerializer(NullValueSerializers.STRING_SERIALIZER);
+			} else if (type.isTypeOrSubTypeOf(Date.class) || type.isTypeOrSubTypeOf(TemporalAccessor.class)) {
+				writer.assignNullSerializer(NullValueSerializers.STRING_SERIALIZER);
+			} else {
+				writer.assignNullSerializer(NullValueSerializers.OBJECT_SERIALIZER);
+			}
+		});
+		return super.changeProperties(config, beanDesc, beanProperties);
+	}
 
-    public interface NullJsonSerializers {
+	public interface NullValueSerializers {
 
-        JsonSerializer<Object> STRING_JSON_SERIALIZER = new JsonSerializer<Object>() {
-            @Override
-            public void serialize(Object value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
-                gen.writeString(StringPool.EMPTY);
-            }
-        };
+		ValueSerializer<Object> STRING_SERIALIZER = new ValueSerializer<Object>() {
+			@Override
+			public void serialize(Object value, JsonGenerator gen, SerializationContext ctxt) {
+				gen.writeString(StringPool.EMPTY);
+			}
+		};
 
-        JsonSerializer<Object> NUMBER_JSON_SERIALIZER = new JsonSerializer<Object>() {
-            @Override
-            public void serialize(Object value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
-                gen.writeNumber(StringUtil.INDEX_NOT_FOUND);
-            }
-        };
+		ValueSerializer<Object> NUMBER_SERIALIZER = new ValueSerializer<Object>() {
+			@Override
+			public void serialize(Object value, JsonGenerator gen, SerializationContext ctxt) {
+				gen.writeNumber(StringUtil.INDEX_NOT_FOUND);
+			}
+		};
 
-        JsonSerializer<Object> BOOLEAN_JSON_SERIALIZER = new JsonSerializer<Object>() {
-            @Override
-            public void serialize(Object value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
-                gen.writeObject(Boolean.FALSE);
-            }
-        };
+		ValueSerializer<Object> BOOLEAN_SERIALIZER = new ValueSerializer<Object>() {
+			@Override
+			public void serialize(Object value, JsonGenerator gen, SerializationContext ctxt) {
+				gen.writeBoolean(false);
+			}
+		};
 
-        JsonSerializer<Object> ARRAY_JSON_SERIALIZER = new JsonSerializer<Object>() {
-            @Override
-            public void serialize(Object value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
-                gen.writeStartArray();
-                gen.writeEndArray();
-            }
-        };
+		ValueSerializer<Object> ARRAY_SERIALIZER = new ValueSerializer<Object>() {
+			@Override
+			public void serialize(Object value, JsonGenerator gen, SerializationContext ctxt) {
+				gen.writeStartArray();
+				gen.writeEndArray();
+			}
+		};
 
-        JsonSerializer<Object> OBJECT_JSON_SERIALIZER = new JsonSerializer<Object>() {
-            @Override
-            public void serialize(Object value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
-                gen.writeStartObject();
-                gen.writeEndObject();
-            }
-        };
+		ValueSerializer<Object> OBJECT_SERIALIZER = new ValueSerializer<Object>() {
+			@Override
+			public void serialize(Object value, JsonGenerator gen, SerializationContext ctxt) {
+				gen.writeStartObject();
+				gen.writeEndObject();
+			}
+		};
 
-    }
+	}
 
 }

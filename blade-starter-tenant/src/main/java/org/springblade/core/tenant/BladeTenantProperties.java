@@ -52,4 +52,9 @@ public class BladeTenantProperties {
 	 * 多租户系统数据表
 	 */
 	private List<String> bladeTables = Arrays.asList("blade_notice", "blade_post", "blade_log_api", "blade_log_error", "blade_log_usual");
+
+	/**
+	 * 按表名前缀自动纳入隔离的表：启动时扫描已映射的实体表，表名以其中任一前缀开头且含租户字段即纳入
+	 */
+	private List<String> autoPrefixes = new ArrayList<>();
 }

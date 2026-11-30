@@ -15,24 +15,27 @@
  */
 package org.springblade.core.tool.jackson;
 
+import com.fasterxml.jackson.annotation.JsonView;
 import lombok.RequiredArgsConstructor;
-import net.dreamlu.mica.auto.annotation.AutoIgnore;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.springblade.core.auto.annotation.AutoIgnore;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
-import org.springframework.http.converter.json.MappingJacksonValue;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
+
+import java.util.Map;
 
 /**
  * {@link BladeView} 响应拦截器
  * <p>
- * 拦截 Controller 方法/类上的 {@link BladeView} 注解，
- * 解析视图 Class 后包装为 {@link MappingJacksonValue} 交给 Jackson 处理。
+ * 拦截 Controller 方法/类上的 {@link BladeView} 注解，解析视图 Class 后以 write hints
+ * 传递给消息转换器：Jackson 3 侧的转换器不再接受包装容器（MappingJacksonValue 会被显式拒绝），
+ * 视图统一经 {@link #determineWriteHints} 下发，键为 {@code @JsonView} 的全限定名。
  * </p>
  *
  * @author Chill
@@ -40,7 +43,6 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 @AutoIgnore
 @ControllerAdvice
 @RequiredArgsConstructor
-@SuppressWarnings("removal")
 public class BladeViewResponseAdvice implements ResponseBodyAdvice<Object> {
 
 	private final BladeViewResolver viewResolver;
@@ -62,29 +64,25 @@ public class BladeViewResponseAdvice implements ResponseBodyAdvice<Object> {
 								  @NonNull Class<? extends HttpMessageConverter<?>> selectedConverterType,
 								  @NonNull ServerHttpRequest request,
 								  @NonNull ServerHttpResponse response) {
-		if (body == null) {
-			return null;
-		}
+		// 视图经 determineWriteHints 传递，响应体本身不做包装
+		return body;
+	}
 
+	@Override
+	@Nullable
+	public Map<String, Object> determineWriteHints(@Nullable Object body,
+												   @NonNull MethodParameter returnType,
+												   @NonNull MediaType selectedContentType,
+												   @NonNull Class<? extends HttpMessageConverter<?>> selectedConverterType) {
 		// 方法级优先于类级
 		BladeView annotation = returnType.getMethodAnnotation(BladeView.class);
 		if (annotation == null) {
 			annotation = returnType.getDeclaringClass().getAnnotation(BladeView.class);
 		}
 		if (annotation == null) {
-			return body;
+			return null;
 		}
-
-		Class<?> viewClass = resolveViewClass(annotation);
-
-		MappingJacksonValue container;
-		if (body instanceof MappingJacksonValue) {
-			container = (MappingJacksonValue) body;
-		} else {
-			container = new MappingJacksonValue(body);
-		}
-		container.setSerializationView(viewClass);
-		return container;
+		return Map.of(JsonView.class.getName(), resolveViewClass(annotation));
 	}
 
 	private Class<?> resolveViewClass(BladeView annotation) {

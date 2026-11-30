@@ -15,7 +15,7 @@
  */
 package org.springblade.core.swagger;
 
-import net.dreamlu.mica.auto.annotation.AutoService;
+import org.springblade.core.auto.service.AutoService;
 import org.springblade.core.launch.constant.AppConstant;
 import org.springblade.core.launch.service.LauncherService;
 import org.springframework.boot.builder.SpringApplicationBuilder;

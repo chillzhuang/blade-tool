@@ -15,8 +15,7 @@
  */
 package org.springblade.core.tool.node;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 import org.springblade.core.tool.utils.Func;
 
@@ -36,10 +35,10 @@ public class TreeNode extends BaseNode<TreeNode> {
 
 	private String title;
 
-	@JsonSerialize(using = ToStringSerializer.class)
+	@JsonFormat(shape = JsonFormat.Shape.STRING)
 	private Long key;
 
-	@JsonSerialize(using = ToStringSerializer.class)
+	@JsonFormat(shape = JsonFormat.Shape.STRING)
 	private Long value;
 
 	@Override

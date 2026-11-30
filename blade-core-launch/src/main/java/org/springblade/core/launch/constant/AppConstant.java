@@ -25,7 +25,7 @@ public interface AppConstant {
 	/**
 	 * 应用版本
 	 */
-	String APPLICATION_VERSION = "4.0.0";
+	String APPLICATION_VERSION = "5.1.0";
 
 	/**
 	 * 基础包

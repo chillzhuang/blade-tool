@@ -40,7 +40,6 @@ public class BladeJacksonProperties {
 	 * 响应到前端，大数值自动写出为 String，避免精度丢失
 	 */
 	private Boolean bigNumToString = Boolean.TRUE;
-
 	/**
 	 * 支持 MediaType text/plain，用于和 blade-api-crypto 一起使用
 	 */

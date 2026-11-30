@@ -17,6 +17,8 @@ package org.springblade.core.cache.utils;
 
 import org.springblade.core.tool.utils.Func;
 import org.springblade.core.tool.utils.SpringUtil;
+import org.springblade.core.tool.utils.StringPool;
+import org.springblade.core.tool.utils.StringUtil;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.jspecify.annotations.Nullable;
@@ -54,6 +56,28 @@ public class CacheUtil {
 	 */
 	public static Cache getCache(String cacheName) {
 		return getCacheManager().getCache(cacheName);
+	}
+
+	/**
+	 * 获取按租户隔离的缓存对象
+	 *
+	 * @param cacheName 缓存名
+	 * @param tenantId  租户ID，为空时不隔离
+	 * @return Cache
+	 */
+	public static Cache getCache(String cacheName, String tenantId) {
+		return getCacheManager().getCache(formatCacheName(cacheName, tenantId));
+	}
+
+	/**
+	 * 根据租户信息格式化缓存名
+	 *
+	 * @param cacheName 缓存名
+	 * @param tenantId  租户ID
+	 * @return String
+	 */
+	public static String formatCacheName(String cacheName, String tenantId) {
+		return (StringUtil.isBlank(tenantId) ? cacheName : tenantId.concat(StringPool.COLON).concat(cacheName));
 	}
 
 	/**

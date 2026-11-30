@@ -37,5 +37,13 @@ public interface IPermissionHandler {
 	 */
 	boolean hasPermission(String permission);
 
+	/**
+	 * 判断角色是否持有菜单权限
+	 *
+	 * @param permission 菜单编号，多个以逗号分隔
+	 * @return boolean
+	 */
+	boolean hasMenu(String permission);
+
 }
 

@@ -24,18 +24,14 @@
             <groupId>org.springblade</groupId>
             <artifactId>blade-core-launch</artifactId>
         </dependency>
-        <!-- Jackson -->
+        <!-- Jackson 3 为业务序列化主管线；Jackson 2 的库保留给自建映射器的中间件使用 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-jackson2</artifactId>
+            <artifactId>spring-boot-starter-jackson</artifactId>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
         </dependency>
         <!-- Guava -->
         <dependency>
@@ -70,6 +66,12 @@
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
+        </dependency>
+        <!-- Auto -->
+        <dependency>
+            <groupId>org.springblade</groupId>
+            <artifactId>blade-core-auto</artifactId>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 

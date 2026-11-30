@@ -15,12 +15,10 @@
  */
 package org.springblade.core.tool.jackson;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.annotation.JacksonStdImpl;
-import com.fasterxml.jackson.databind.ser.std.NumberSerializer;
-
-import java.io.IOException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.annotation.JacksonStdImpl;
+import tools.jackson.databind.ser.jdk.NumberSerializer;
 
 /**
  * 大数值序列化，避免超过js的精度，造成精度丢失
@@ -39,7 +37,7 @@ public class BigNumberSerializer extends NumberSerializer {
 	 */
 	private static final long JS_NUM_MIN = -0x20000000000000L;
 	/**
-	 * Static instance that is only to be used for {@link Number}.
+	 * Static instance that is only to be used for {@link java.lang.Number}.
 	 */
 	public final static BigNumberSerializer instance = new BigNumberSerializer(Number.class);
 
@@ -48,12 +46,12 @@ public class BigNumberSerializer extends NumberSerializer {
 	}
 
 	@Override
-	public void serialize(Number value, JsonGenerator gen, SerializerProvider provider) throws IOException {
+	public void serialize(Number value, JsonGenerator gen, SerializationContext ctxt) {
 		long longValue = value.longValue();
 		if (longValue < JS_NUM_MIN || longValue > JS_NUM_MAX) {
 			gen.writeString(value.toString());
 		} else {
-			super.serialize(value, gen, provider);
+			super.serialize(value, gen, ctxt);
 		}
 	}
 }

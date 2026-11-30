@@ -15,13 +15,20 @@
  */
 package org.springblade.core.tenant;
 
+import com.baomidou.mybatisplus.core.metadata.TableFieldInfo;
+import com.baomidou.mybatisplus.core.metadata.TableInfo;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.handler.TenantLineHandler;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.sf.jsqlparser.expression.Expression;
 import net.sf.jsqlparser.expression.StringValue;
 import org.springblade.core.tool.utils.Func;
 import org.springblade.core.tool.utils.StringUtil;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 租户信息处理器
@@ -29,10 +36,15 @@ import org.springblade.core.tool.utils.StringUtil;
  * @author Chill
  */
 @Slf4j
-@AllArgsConstructor
-public class BladeTenantHandler implements TenantLineHandler {
+@RequiredArgsConstructor
+public class BladeTenantHandler implements TenantLineHandler, SmartInitializingSingleton {
 
 	private final BladeTenantProperties properties;
+
+	/**
+	 * 按前缀自动纳入的表，启动完成后由实体映射信息填充
+	 */
+	private final List<String> autoTables = new ArrayList<>();
 
 	/**
 	 * 获取租户ID
@@ -72,8 +84,27 @@ public class BladeTenantHandler implements TenantLineHandler {
 			(
 				(!properties.getTables().isEmpty() && properties.getTables().contains(tableName))
 					|| properties.getBladeTables().contains(tableName)
+					|| autoTables.contains(tableName)
 			)
 				&& StringUtil.isNotBlank(TenantUtil.getTenantId())
 		);
+	}
+
+	@Override
+	public void afterSingletonsInstantiated() {
+		if (properties.getAutoPrefixes().isEmpty()) {
+			return;
+		}
+		// 以实体映射信息判定租户字段，没有该字段的表（如随父记录回收的派生表）不会被追加条件
+		for (TableInfo tableInfo : TableInfoHelper.getTableInfos()) {
+			String tableName = tableInfo.getTableName();
+			if (properties.getAutoPrefixes().stream().noneMatch(tableName::startsWith)) {
+				continue;
+			}
+			boolean hasTenantColumn = tableInfo.getFieldList().stream().map(TableFieldInfo::getColumn).anyMatch(properties.getColumn()::equals);
+			if (hasTenantColumn) {
+				autoTables.add(tableName);
+			}
+		}
 	}
 }

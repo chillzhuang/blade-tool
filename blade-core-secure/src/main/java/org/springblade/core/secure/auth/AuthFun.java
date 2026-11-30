@@ -65,6 +65,16 @@ public class AuthFun {
 	}
 
 	/**
+	 * 判断是否持有菜单权限
+	 *
+	 * @param permission 菜单编号，多个以逗号分隔
+	 * @return boolean
+	 */
+	public boolean hasMenu(String permission) {
+		return getPermissionHandler().hasMenu(permission);
+	}
+
+	/**
 	 * 放行所有请求
 	 *
 	 * @return {boolean}

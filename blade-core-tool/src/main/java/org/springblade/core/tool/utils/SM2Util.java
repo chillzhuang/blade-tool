@@ -28,6 +28,7 @@ import org.bouncycastle.util.encoders.Hex;
 import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.security.Security;
+import java.util.regex.Pattern;
 
 /**
  * SM2加密、解密、签名和验证工具类。
@@ -35,6 +36,13 @@ import java.security.Security;
  * @author BladeX
  */
 public class SM2Util {
+	public final static String ENCRYPT_PREFIX = "04";
+
+	/**
+	 * 密文形态：可省 04 前缀，C1 与 C3 固定 96 字节，C2 至少 1 字节
+	 */
+	private static final Pattern CIPHER_PATTERN = Pattern.compile("^(?:04)?[0-9a-fA-F]{194,}$");
+
 	static {
 		Security.addProvider(new BouncyCastleProvider());
 	}
@@ -125,6 +133,33 @@ public class SM2Util {
 		} catch (Exception e) {
 			return null;
 		}
+	}
+
+	/**
+	 * 根据密钥对生成解密字符串。
+	 *
+	 * @param encrypted  加密的数据
+	 * @param publicKey  公钥，仅用于判定密钥是否已配置
+	 * @param privateKey 私钥
+	 * @return 解密后的字符串，失败返回空串
+	 */
+	public static String decrypt(String encrypted, String publicKey, String privateKey) {
+		// 密钥有空或密文形态不合法均视为无效密文，十六进制解码异常不穿透到调用方
+		if (StringUtil.isAnyBlank(publicKey, privateKey) || !isCipherText(encrypted)) {
+			return StringPool.EMPTY;
+		}
+		// 以 04 开头的密文无法区分是未压缩点标识还是省略标识后恰为 04 的 x 坐标首字节，先按前者解密，失败再按后者补齐重试
+		boolean prefixed = StringUtil.startsWithIgnoreCase(encrypted, ENCRYPT_PREFIX);
+		String decrypted = SM2Util.decrypt(prefixed ? encrypted : ENCRYPT_PREFIX + encrypted, privateKey);
+		if (decrypted == null && prefixed) {
+			decrypted = SM2Util.decrypt(ENCRYPT_PREFIX + encrypted, privateKey);
+		}
+		// 完整性由 C3 摘要在解密阶段校验，失败即为无效密文
+		return decrypted == null ? StringPool.EMPTY : decrypted;
+	}
+
+	private static boolean isCipherText(String encrypted) {
+		return encrypted != null && encrypted.length() % 2 == 0 && CIPHER_PATTERN.matcher(encrypted).matches();
 	}
 
 	/**
@@ -228,7 +263,8 @@ public class SM2Util {
 	 * @return 私钥
 	 */
 	public static ECPrivateKeyParameters stringToPrivateKey(String data) {
-		return new ECPrivateKeyParameters(new BigInteger(Hex.decode(data)), DOMAIN_PARAMS);
+		// 私钥是无符号整数，最高位为 1 的标准 32 字节编码按有符号解析会得到负数
+		return new ECPrivateKeyParameters(new BigInteger(1, Hex.decode(data)), DOMAIN_PARAMS);
 	}
 
 }
