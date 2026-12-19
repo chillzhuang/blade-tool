@@ -158,8 +158,9 @@ public class StrSpliter {
 		final ArrayList<String> list = new ArrayList<>(limit > 0 ? limit : 16);
 		int len = str.length();
 		int start = 0;
+		String separatorStr = ignoreCase ? String.valueOf(separator) : null;
 		for (int i = 0; i < len; i++) {
-			if (Func.equals(separator, str.charAt(i))) {
+			if (ignoreCase ? str.regionMatches(true, i, separatorStr, 0, 1) : separator == str.charAt(i)) {
 				addToList(list, str.substring(start, i), isTrim, ignoreEmpty);
 				start = i + 1;
 
